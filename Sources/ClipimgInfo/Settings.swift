@@ -11,14 +11,19 @@ struct ClipimgInfoSettings: View {
     var body: some View {
         Form {
             Section("启动与显示") {
-                Toggle("登录时启动", isOn: Binding(get: { app.isLoginItemRegistered }, set: app.setLoginItem))
+                // Explicit closures avoid a Swift 6.1 IRGen crash when converting a method to a Binding setter.
+                Toggle("登录时启动", isOn: Binding(
+                    get: { app.isLoginItemRegistered }, set: { app.setLoginItem($0) }
+                ))
                 if app.loginStatus == .requiresApproval {
-                    Button("在系统设置中检查登录项", action: SMAppService.openSystemSettingsLoginItems)
+                    Button("在系统设置中检查登录项") { SMAppService.openSystemSettingsLoginItems() }
                 }
                 if let error = app.loginError {
                     Text(error).foregroundStyle(.red).font(.callout)
                 }
-                Toggle("显示在菜单栏", isOn: Binding(get: { app.menuBarVisible }, set: app.setMenuBarVisible))
+                Toggle("显示在菜单栏", isOn: Binding(
+                    get: { app.menuBarVisible }, set: { app.setMenuBarVisible($0) }
+                ))
                 if !app.menuBarVisible {
                     Text("若要再次显示图标，请重新启动 ClipimgInfo（运行 clipimginfo）。")
                         .foregroundStyle(.secondary)
@@ -26,8 +31,10 @@ struct ClipimgInfoSettings: View {
                 }
             }
             Section("MacShot") {
-                Toggle("监听截图目录", isOn: Binding(get: { app.isWatching }, set: app.setWatching))
-                    .disabled(app.directory == nil)
+                Toggle("监听截图目录", isOn: Binding(
+                    get: { app.isWatching }, set: { app.setWatching($0) }
+                ))
+                .disabled(app.directory == nil)
                 LabeledContent("截图目录") {
                     Text(app.directory?.abbreviatingWithTildeInPath ?? "未选择")
                         .foregroundStyle(.secondary)
@@ -35,12 +42,12 @@ struct ClipimgInfoSettings: View {
                         .truncationMode(.middle)
                         .textSelection(.enabled)
                 }
-                Button("选择保存目录…", action: app.chooseFolder)
+                Button("选择保存目录…") { app.chooseFolder() }
                 LabeledContent("状态", value: app.watcherStatus)
             }
             Section {
                 LabeledContent("版本", value: version)
-                Button("退出 ClipimgInfo", action: app.quit)
+                Button("退出 ClipimgInfo") { app.quit() }
             }
         }
         .formStyle(.grouped)
