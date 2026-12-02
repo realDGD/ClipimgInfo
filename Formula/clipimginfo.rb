@@ -1,8 +1,8 @@
 class Clipimginfo < Formula
   desc "Restore file references for MacShot screenshots on macOS"
   homepage "https://github.com/realDGD/ClipimgInfo"
-  url "https://github.com/realDGD/ClipimgInfo/releases/download/v0.1.0/ClipimgInfo-source-0.1.0.tar.gz"
-  sha256 "93fea9b91e5a791dae6fa7d8dda520d80c1fb677ec7d426f755f10a84daad321"
+  url "https://github.com/realDGD/ClipimgInfo/releases/download/v0.2.0/ClipimgInfo-source-0.2.0.tar.gz"
+  sha256 "5206aad0ca3181e32382a4e9765ed7f078823a1e29cabf9e8eaafafce6083f55"
 
   depends_on macos: :ventura
 
@@ -25,7 +25,7 @@ class Clipimginfo < Formula
     launcher = bin/"clipimginfo"
     launcher.write <<~SH
       #!/bin/sh
-      exec /usr/bin/open -a "#{opt_libexec}/ClipimgInfo.app" --args "$@"
+      exec /usr/bin/open -a "#{opt_libexec}/ClipimgInfo.app" --args --settings "$@"
     SH
     launcher.chmod 0o755
   end
