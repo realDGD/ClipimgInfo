@@ -36,12 +36,12 @@ jobs:
           DEVELOPER_DIR: /Library/Developer/CommandLineTools
         run: |
           xcrun swift --version
-          make package
-          lipo -verify_arch "${{ matrix.arch }}" .build/ClipimgInfo.app/Contents/MacOS/ClipimgInfo
+          make package CLIPIMGINFO_OUTPUT_DIR=artifacts
+          lipo artifacts/ClipimgInfo.app/Contents/MacOS/ClipimgInfo -verify_arch "${{ matrix.arch }}"
       - name: Save verified ZIP
         if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ClipimgInfo-${{ matrix.arch }}
-          path: .build/ClipimgInfo-*.zip
+          path: artifacts/ClipimgInfo-*.zip
           if-no-files-found: error
