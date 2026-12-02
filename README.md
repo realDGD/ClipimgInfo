@@ -18,7 +18,7 @@ The formula lives in this repository. To update, quit ClipimgInfo from its menu,
 
 ## Set up MacShot
 
-1. In MacShot, open **Settings → Screenshots**. Set **Enter / Quick Capture** to **Save + copy to clipboard**.
+1. In MacShot, open **Settings → Capture**. Set **Enter / Quick Capture** to **Save + copy to clipboard**.
 2. Under **Output**, set **Save action** to **Save to default folder**, select a local **Save folder**, turn off **Copy Path**, and choose **PNG** as the **Image format**.
 3. Open ClipimgInfo. Choose **选择 MacShot 保存目录…** in its menu bar menu, then select the same folder. Allow ClipimgInfo to read the clipboard if macOS asks.
 4. Take a screenshot and press Return to use the configured action, or use MacShot's Quick Capture. Press ⌘V in a native file picker to locate the original. Ordinary image paste remains available in apps that select an image representation.
