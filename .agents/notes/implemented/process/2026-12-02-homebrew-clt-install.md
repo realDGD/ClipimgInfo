@@ -18,3 +18,5 @@ Status: implemented
 ## Consequences
 
 安装需要提供 Swift 6 或更新版本的 CLT。单一源码归档供两种架构各自构建。每次发布先生成且验证归档，再在 `main` 更新 Formula 的版本和校验和。
+
+Homebrew 的构建沙箱包住整个 Formula 安装过程。SwiftPM 在此环境内使用 `--disable-sandbox`，避免给 `Package.swift` 创建第二层沙箱。

@@ -15,6 +15,9 @@ class Clipimginfo < Formula
     swift = Utils.safe_popen_read("/usr/bin/xcrun", "swift", "--version")
     odie "Update Apple's Command Line Tools to a version that supplies Swift 6 or later." if swift[/Swift version (\d+)/, 1].to_i < 6
 
+    # Homebrew's build sandbox already encloses the SwiftPM manifest process.
+    inreplace "Scripts/build-app.sh", "swift build --configuration", "swift build --disable-sandbox --configuration"
+
     output = buildpath/"homebrew-build"
     system "/bin/zsh", "Scripts/build-app.sh", output
     libexec.install output/"ClipimgInfo.app"
