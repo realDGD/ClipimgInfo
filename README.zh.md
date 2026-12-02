@@ -4,13 +4,24 @@
 
 ClipimgInfo 是配合 MacShot 使用的 macOS 菜单栏工具。剪贴板里的图片与刚保存的截图匹配时，它会补上指向现有文件的引用。平时可以照常粘贴图片，也可以在系统文件选择框里按 `⌘V` 定位截图。Maccy 可以在一条历史记录里保留图片预览和文件引用。
 
-## 试用
+## 配置 MacShot
 
-1. 在 macOS 上用 Swift 6 或更新版本运行 `make build`，然后打开 `.build/ClipimgInfo.app`。
-2. 在 MacShot 里使用「保存并复制图片」，并在 ClipimgInfo 菜单栏里选择同一个截图保存目录。
-3. 截一张图。你可以直接粘贴图片，或在系统文件选择框里按 `⌘V` 定位文件。
+1. 在 MacShot「设置 → 截图」中，把「回车 / 快速捕获」设为「存储 + 拷贝到剪贴板」（Save + copy to clipboard）。
+2. 在「输出」中，把保存操作设为「保存到默认文件夹」，选择一个本地保存目录。关闭「复制路径」（Copy Path），图片格式选择 PNG。
+3. 打开 ClipimgInfo，在菜单栏点「选择 MacShot 保存目录…」，选同一个目录。如果 macOS 提示访问剪贴板，请允许 ClipimgInfo 读取。
+4. 框选后按回车，或使用 MacShot 的快速捕获。在原生文件选择框按一次 `⌘V` 可以定位到原文件。读取图像表示的应用仍能直接粘贴图片。
 
-实机验证使用 MacShot 的 PNG 保存格式。ClipimgInfo 要求近期保存的文件中有且只有一个与剪贴板图片表示逐字节相同。 [架构与兼容性](docs/architecture.md)
+如果使用 Maccy，在存储设置里勾选图片和文件，历史记录即可保留预览和文件引用。MacShot 保存和复制是两个异步操作，文件引用可能稍晚于图片出现。
+
+## 如何找到截图
+
+ClipimgInfo 运行时约每 200 毫秒检查一次系统剪贴板的变更计数。发现一条新的 PNG/TIFF 图片后，才短暂扫描你选的目录及子目录，逐字节比对近期写入的文件。找到唯一匹配时，它会补上指向现有文件的 URL，并保留原始剪贴板类型和数据。文件引用指向截图保存在本机的位置。 [架构与兼容性](docs/architecture.md)
+
+## 在其他 Mac 使用
+
+App 的系统目标为 macOS 13 或更新版本，可在 Apple Silicon 或 Intel 上原生构建。每台 Mac 都要选择自己的 MacShot 保存目录，并满足所用 MacShot 和 Maccy 版本的系统要求。完整流程已在 Apple Silicon、MacShot 4.4.0 和 Maccy 2.8.0 上实测。 [验证范围](docs/testing.md)
+
+手动构建可用 Swift 6 或更新版本运行 `make build`，再打开 `.build/ClipimgInfo.app`。
 
 ## 开发
 

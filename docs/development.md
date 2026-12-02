@@ -1,6 +1,6 @@
 # 开发指南
 
-使用 macOS 和包含 Swift 6 或更新版本的 Xcode 工具链。项目由 SwiftPM 构建，App 的最低目标系统和版本号写在 [Info.plist](../Resources/Info.plist)。
+使用 macOS 和包含 Swift 6 或更新版本的 Apple 工具链。构建 App 可用独立的 Command Line Tools，运行 XCTest 使用兼容的 Xcode 环境。项目由 SwiftPM 构建，App 的最低目标系统和版本号写在 [Info.plist](../Resources/Info.plist)。
 
 ## 本地命令
 
@@ -17,7 +17,7 @@
 
 `main` 保存当前可验证的版本。按改动范围运行 [测试指南](testing.md)对应的检查，提交前用 `git diff --cached` 审查暂存内容。此仓库提供一个轻量的暂存区空白检查钩子。新克隆可以用 `git config --local core.hooksPath .githooks` 启用。
 
-GitHub Actions 在提交到 `main` 和拉取请求时运行 `make check`。工作流在 macOS 上测试和验证本地签名包，人工实机验证记录在测试指南或 PR。 [CI 工作流](../.github/workflows/ci.yml) · [PR 模板](../.github/pull_request_template.md)
+GitHub Actions 在提交到 `main` 和拉取请求时分别跑 Apple Silicon 与 Intel 两个任务。每个任务执行 `make test`，再用 Command Line Tools 执行 `make package` 并校验架构。推送到 `main` 的任务保留已验证 ZIP。 [CI 工作流](../.github/workflows/ci.yml) · [PR 模板](../.github/pull_request_template.md)
 
 ## 试用包
 
