@@ -1,0 +1,34 @@
+# SwiftPM and Xcode build products
+/.build/
+/.swiftpm/
+/DerivedData/
+/build/
+/dist/
+/*.app/
+/*.dmg
+/*.zip
+*.dSYM/
+*.xcresult/
+xcuserdata/
+*.xcuserstate
+
+# Local verification and editor files
+/artifacts/
+/tmp/
+/.vscode/
+/.idea/
+/.worktrees/
+/worktrees/
+/.agents/worktrees/
+/AGENTS.local.md
+/CLAUDE.local.md
+.DS_Store
+._*
+
+# Local environment and signing material
+.env
+.env.*
+!.env.example
+*.p12
+*.mobileprovision
+*.provisionprofile
