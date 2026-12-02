@@ -14,7 +14,10 @@ public final class ClipboardBridge {
     private let pasteboard: NSPasteboard
     private let directory: URL
     private var changeCount: Int
-    private var timer: Timer?
+    private var watchingSince = Date.distantPast
+    private var events: ScreenshotEvents?
+    private var candidates: [URL: Date] = [:]
+    private var needsRescan = false
     private var pending: Task<Void, Never>?
     private var scan: Task<ScreenshotMatcher.Match, Never>?
     private let report: (String) -> Void
@@ -26,32 +29,43 @@ public final class ClipboardBridge {
         self.report = report
     }
 
-    public func start() {
-        guard timer == nil else { return }
+    public var isRunning: Bool { events != nil }
+
+    @discardableResult
+    public func start() -> Bool {
+        guard events == nil else { return true }
         changeCount = pasteboard.changeCount
-        let timer = Timer(timeInterval: 0.2, target: self, selector: #selector(poll), userInfo: nil, repeats: true)
-        timer.tolerance = 0.05
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+        watchingSince = Date()
+        events = ScreenshotEvents(directory: directory) { [weak self] event in
+            self?.directoryChanged(event)
+        }
+        return isRunning
     }
 
     public func stop() {
-        timer?.invalidate()
-        timer = nil
+        events = nil
         pending?.cancel()
         scan?.cancel()
+        candidates.removeAll()
+        needsRescan = false
     }
 
-    @objc func poll() {
-        let observedCount = pasteboard.changeCount
-        guard observedCount != changeCount else { return }
-        changeCount = observedCount
+    private func directoryChanged(_ event: ScreenshotEvents.Event) {
+        guard isRunning else { return }
+        guard case .files(let changed, let rescan) = event else {
+            stop()
+            report("截图目录已移动或不可用")
+            return
+        }
+        let now = Date()
+        let cutoff = max(now.addingTimeInterval(-5), watchingSince)
+        candidates = candidates.filter { $0.value >= cutoff }
+        for url in changed { candidates[url] = now }
+        needsRescan = needsRescan || rescan
         pending?.cancel()
         scan?.cancel()
-        guard eligibleItem() != nil else { return }
-        let cutoff = Date().addingTimeInterval(-5)
         pending = Task { [weak self] in
-            await self?.enrich(changeCount: observedCount, cutoff: cutoff)
+            await self?.enrich(cutoff: cutoff)
         }
     }
 
@@ -62,15 +76,23 @@ public final class ClipboardBridge {
         return item
     }
 
-    private func enrich(changeCount originalCount: Int, cutoff: Date) async {
-        // MacShot saves and copies separately. The file and the promised image data may arrive later.
+    private func enrich(cutoff: Date) async {
+        defer {
+            if !Task.isCancelled {
+                candidates.removeAll()
+                needsRescan = false
+                scan = nil
+            }
+        }
+        // The file event can precede publication of the clipboard representations.
         for delay in [0, 150, 250, 500, 1000, 1750] {
             if delay > 0 {
                 do { try await Task.sleep(for: .milliseconds(delay)) }
                 catch { return }
             }
-            guard !Task.isCancelled, pasteboard.changeCount == originalCount,
-                  let item = eligibleItem() else { return }
+            guard !Task.isCancelled else { return }
+            let originalCount = pasteboard.changeCount
+            guard originalCount != changeCount, let item = eligibleItem() else { continue }
 
             let imageTypes = Set(ScreenshotMatcher.imageTypesByExtension.values)
             var images: [String: Data] = [:]
@@ -79,12 +101,18 @@ public final class ClipboardBridge {
             }
             guard !images.isEmpty, pasteboard.changeCount == originalCount else { continue }
 
+            let files = Array(candidates.keys)
+            let rescan = needsRescan
             let scan = Task.detached(priority: .utility) { [directory, images] in
-                ScreenshotMatcher.find(in: directory, images: images, since: cutoff)
+                if rescan {
+                    return ScreenshotMatcher.find(in: directory, images: images, since: cutoff)
+                }
+                return ScreenshotMatcher.find(in: files, images: images, since: cutoff)
             }
             self.scan = scan
             let match = await scan.value
-            guard !Task.isCancelled, pasteboard.changeCount == originalCount else { return }
+            guard !Task.isCancelled else { return }
+            guard pasteboard.changeCount == originalCount else { continue }
             switch match {
             case .none:
                 continue
@@ -92,7 +120,11 @@ public final class ClipboardBridge {
                 report("找到多份相同的截图，已跳过")
                 return
             case .unique(let file):
-                if publish(file, replacing: originalCount) { return }
+                if publish(file, replacing: originalCount) {
+                    candidates.removeValue(forKey: file.url)
+                    needsRescan = false
+                    if candidates.isEmpty { return }
+                }
             }
         }
     }

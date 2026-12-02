@@ -14,20 +14,24 @@ brew install realdgd/clipimginfo/clipimginfo
 clipimginfo
 ```
 
-The formula lives in this repository. To update, quit ClipimgInfo from its menu, run `brew update` and `brew upgrade realdgd/clipimginfo/clipimginfo`, then run `clipimginfo` again.
+The formula lives in this repository. To update, quit ClipimgInfo, run `brew update` and `brew upgrade realdgd/clipimginfo/clipimginfo`, then run `clipimginfo` again.
 
 ## Set up MacShot
 
 1. In MacShot, open **Settings → Capture**. Set **Enter / Quick Capture** to **Save + copy to clipboard**.
 2. Under **Output**, set **Save action** to **Save to default folder**, select a local **Save folder**, turn off **Copy Path**, and choose **PNG** as the **Image format**.
-3. Open ClipimgInfo. Choose **选择 MacShot 保存目录…** in its menu bar menu, then select the same folder. Allow ClipimgInfo to read the clipboard if macOS asks.
+3. Open ClipimgInfo settings and click **选择保存目录…** to select the same folder. Allow ClipimgInfo to read the clipboard if macOS asks.
 4. Take a screenshot and press Return to use the configured action, or use MacShot's Quick Capture. Press ⌘V in a native file picker to locate the original. Ordinary image paste remains available in apps that select an image representation.
 
 If you use Maccy, enable storage for images and files to keep both the preview and the file reference. MacShot may save and copy asynchronously, so the file reference can appear a moment after the image.
 
 ## How it finds the file
 
-ClipimgInfo checks the system clipboard change counter about every 200 ms while running. A new single-item PNG/TIFF clipboard entry triggers a short search of the folder you selected, including subfolders. ClipimgInfo compares the bytes of recent files against the image representations already on the clipboard. A unique match lets it attach the original file URL and preserve the original representations. The result is local to the Mac where the file was saved. [Architecture and compatibility](docs/architecture.md)
+ClipimgInfo receives macOS file events for new or changed images in the selected folder and its subfolders. A file event starts a short retry window for matching the clipboard image byte for byte. If it finds a unique match, it attaches the URL of the original file and preserves the image data. An idle folder triggers no clipboard polling. Copying an image from history without saving a new file has no file event to start a match. [Architecture and compatibility](docs/architecture.md)
+
+## Settings
+
+Choose **设置…** from the menu bar or run `clipimginfo`. The settings window shows the selected folder, watcher status, and version. From there you can pause the watcher, show or hide the menu bar icon, and enable launch at login. If macOS requests approval, use the Login Items link in the window. Run `clipimginfo` again to restore the icon and open settings.
 
 ## Use it on another Mac
 

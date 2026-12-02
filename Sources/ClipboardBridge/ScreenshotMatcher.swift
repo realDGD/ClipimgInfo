@@ -50,8 +50,13 @@ enum ScreenshotMatcher {
             errorHandler: { _, _ in enumerationFailed = true; return false }
         ) else { return .none }
 
+        let result = find(in: files.lazy.compactMap { $0 as? URL }, images: images, since: since)
+        return enumerationFailed ? .none : result
+    }
+
+    static func find(in files: some Sequence<URL>, images: [String: Data], since: Date) -> Match {
         var match: SavedScreenshot?
-        for case let url as URL in files {
+        for url in files {
             guard !Task.isCancelled else { return .none }
             guard let type = imageTypesByExtension[url.pathExtension.lowercased()],
                   let image = images[type],
@@ -62,7 +67,7 @@ enum ScreenshotMatcher {
             guard match == nil else { return .ambiguous }
             match = file
         }
-        guard !enumerationFailed, let match else { return .none }
+        guard let match else { return .none }
         return .unique(match)
     }
 }

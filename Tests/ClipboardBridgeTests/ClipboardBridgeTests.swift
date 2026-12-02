@@ -11,27 +11,24 @@ final class ClipboardBridgeTests: XCTestCase {
         try FileManager.default.createDirectory(at: saved, withIntermediateDirectories: false)
         let png = try makePNG()
         let written = directory.appendingPathComponent("fixture.png")
-        try png.write(to: written)
         let destination = saved.appendingPathComponent("截图 Sample.png")
         let board = makePasteboard()
         defer { board.releaseGlobally() }
         let bridge = ClipboardBridge(pasteboard: board, directory: saved)
         defer { bridge.stop() }
+        XCTAssertTrue(bridge.start())
 
+        try png.write(to: written)
         try seed(board, with: written)
         let originalCount = board.changeCount
         let original = try XCTUnwrap(board.pasteboardItems?.first)
         let types = original.types
         let originalData = try types.map { try XCTUnwrap(original.data(forType: $0)) }
-        bridge.poll()
         try await Task.sleep(for: .milliseconds(80))
         XCTAssertFalse(board.pasteboardItems?.first?.types.contains(.fileURL) ?? true)
         try FileManager.default.moveItem(at: written, to: destination)
 
-        for _ in 0..<50 {
-            if board.changeCount != originalCount { break }
-            try await Task.sleep(for: .milliseconds(40))
-        }
+        try await waitForFileReference(on: board)
         let updated = try XCTUnwrap(board.pasteboardItems?.first)
         XCTAssertEqual(board.changeCount, originalCount + 1)
         XCTAssertEqual(board.pasteboardItems?.count, 1)
@@ -42,6 +39,73 @@ final class ClipboardBridgeTests: XCTestCase {
         XCTAssertEqual(url?.resolvingSymlinksInPath(), destination.resolvingSymlinksInPath())
         XCTAssertEqual(try Data(contentsOf: destination), png)
         XCTAssertNotNil(NSImage(pasteboard: board))
+    }
+
+    @MainActor
+    func testAtomicSaveInSubfolderBeforeClipboardCopy() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let saved = directory.appendingPathComponent("MacShot", isDirectory: true)
+        try FileManager.default.createDirectory(at: saved, withIntermediateDirectories: false)
+        let subfolder = saved.appendingPathComponent("December", isDirectory: true)
+        let board = makePasteboard()
+        defer { board.releaseGlobally() }
+        let bridge = ClipboardBridge(pasteboard: board, directory: saved)
+        defer { bridge.stop() }
+        XCTAssertTrue(bridge.start())
+
+        try FileManager.default.createDirectory(at: subfolder, withIntermediateDirectories: false)
+        let file = subfolder.appendingPathComponent("Screenshot.png")
+        try makePNG().write(to: file, options: .atomic)
+        try await Task.sleep(for: .milliseconds(280))
+        try seed(board, with: file)
+        let count = board.changeCount
+
+        try await waitForFileReference(on: board)
+        let item = try XCTUnwrap(board.pasteboardItems?.first)
+        XCTAssertEqual(item.string(forType: ClipboardBridge.modified), String(count))
+        XCTAssertEqual(item.string(forType: .fileURL).flatMap { URL(string: $0) }?.resolvingSymlinksInPath(),
+                       file.resolvingSymlinksInPath())
+    }
+
+    @MainActor
+    func testClipboardCopyWithoutFileEventDoesNotPublish() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("Existing.png")
+        try makePNG().write(to: file)
+        let board = makePasteboard()
+        defer { board.releaseGlobally() }
+        let bridge = ClipboardBridge(pasteboard: board, directory: directory)
+        defer { bridge.stop() }
+        XCTAssertTrue(bridge.start())
+
+        try seed(board, with: file)
+        let count = board.changeCount
+        try await Task.sleep(for: .milliseconds(450))
+        XCTAssertEqual(board.changeCount, count)
+        XCTAssertFalse(board.pasteboardItems?.first?.types.contains(.fileURL) ?? true)
+    }
+
+    @MainActor
+    func testStopCancelsWorkForAlreadySavedFiles() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let board = makePasteboard()
+        defer { board.releaseGlobally() }
+        let bridge = ClipboardBridge(pasteboard: board, directory: directory)
+        defer { bridge.stop() }
+        XCTAssertTrue(bridge.start())
+
+        let file = directory.appendingPathComponent("Screenshot.png")
+        try makePNG().write(to: file, options: .atomic)
+        try await Task.sleep(for: .milliseconds(180))
+        bridge.stop()
+        XCTAssertFalse(bridge.isRunning)
+        try seed(board, with: file)
+        let count = board.changeCount
+        try await Task.sleep(for: .milliseconds(450))
+        XCTAssertEqual(board.changeCount, count)
     }
 
     @MainActor
@@ -96,11 +160,11 @@ final class ClipboardBridgeTests: XCTestCase {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let png = try makePNG()
-        try png.write(to: directory.appendingPathComponent("fixture.png"))
         let board = makePasteboard()
         defer { board.releaseGlobally() }
         let bridge = ClipboardBridge(pasteboard: board, directory: directory)
         defer { bridge.stop() }
+        XCTAssertTrue(bridge.start())
 
         func imageItem() -> NSPasteboardItem {
             let item = NSPasteboardItem()
@@ -110,14 +174,25 @@ final class ClipboardBridgeTests: XCTestCase {
         }
         let generated = imageItem()
         generated.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.AutoGeneratedType"))
-        for items in [[generated], [imageItem(), imageItem()]] {
+        for (index, items) in [[generated], [imageItem(), imageItem()]].enumerated() {
             board.clearContents()
             XCTAssertTrue(board.writeObjects(items))
             let count = board.changeCount
-            bridge.poll()
-            try await Task.sleep(for: .milliseconds(125))
+            let file = directory.appendingPathComponent("fixture-\(index).png")
+            try png.write(to: file, options: .atomic)
+            try await Task.sleep(for: .milliseconds(200))
             XCTAssertEqual(board.changeCount, count)
+            try FileManager.default.removeItem(at: file)
         }
+    }
+
+    @MainActor
+    private func waitForFileReference(on board: NSPasteboard) async throws {
+        for _ in 0..<60 {
+            if board.pasteboardItems?.first?.types.contains(.fileURL) == true { return }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTFail("The file event did not lead to a clipboard file reference")
     }
 
     @MainActor
