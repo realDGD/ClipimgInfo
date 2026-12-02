@@ -22,3 +22,7 @@ GitHub Actions 在提交到 `main` 和拉取请求时分别跑 Apple Silicon 与
 ## 试用包
 
 更新版本时，同步维护 `CFBundleShortVersionString`、`CFBundleVersion` 和 [变更记录](../CHANGELOG.md)。用 `make check` 验证打包，再在实际 Mac 上运行相关 [实机步骤](testing.md#实机验证)。默认产物为 ad hoc 签名的本地试用包。版本包和实机图片放在 `.build/` 或 `artifacts/`。
+
+## Homebrew 版本
+
+选用 CI 已通过的提交作为版本标签，从该提交用 `git archive` 生成新的、带版本号的源码归档。将归档上传至本仓库的 GitHub Release，再把归档地址和 `shasum -a 256` 的结果更新到 [Formula](../Formula/clipimginfo.rb)。已经被 Formula 引用的归档应保持同一内容。用 `brew install realdgd/clipimginfo/clipimginfo` 和 `brew test realdgd/clipimginfo/clipimginfo` 验证交付。

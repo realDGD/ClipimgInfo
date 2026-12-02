@@ -4,6 +4,18 @@
 
 ClipimgInfo 是配合 MacShot 使用的 macOS 菜单栏工具。剪贴板里的图片与刚保存的截图匹配时，它会补上指向现有文件的引用。平时可以照常粘贴图片，也可以在系统文件选择框里按 `⌘V` 定位截图。Maccy 可以在一条历史记录里保留图片预览和文件引用。
 
+## 用 Homebrew 安装
+
+需要 Apple 的 Command Line Tools（CLT），未安装时可运行 `xcode-select --install`。Formula 使用 CLT 提供的 Swift 6 或更新版本，在本机编译和签名。 [Apple 的 CLT 安装指南](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/)
+
+```sh
+brew tap realdgd/clipimginfo https://github.com/realDGD/ClipimgInfo.git
+brew install realdgd/clipimginfo/clipimginfo
+clipimginfo
+```
+
+Formula 就在本仓库。升级时从菜单栏退出 ClipimgInfo，执行 `brew update` 和 `brew upgrade realdgd/clipimginfo/clipimginfo`，再运行 `clipimginfo` 启动。
+
 ## 配置 MacShot
 
 1. 在 MacShot「设置 → 截图」中，把「回车 / 快速捕获」设为「存储 + 拷贝到剪贴板」（Save + copy to clipboard）。
@@ -19,7 +31,7 @@ ClipimgInfo 运行时约每 200 毫秒检查一次系统剪贴板的变更计数
 
 ## 在其他 Mac 使用
 
-App 的系统目标为 macOS 13 或更新版本，可在 Apple Silicon 或 Intel 上原生构建。每台 Mac 都要选择自己的 MacShot 保存目录，并满足所用 MacShot 和 Maccy 版本的系统要求。完整流程已在 Apple Silicon、MacShot 4.4.0 和 Maccy 2.8.0 上实测。 [验证范围](docs/testing.md)
+App 的系统目标为 macOS 13 或更新版本，可在 Apple Silicon 或 Intel 上原生构建。Homebrew 安装还需满足 Homebrew 和 Swift 6 CLT 各自的系统要求。每台 Mac 都要选择自己的 MacShot 保存目录。完整流程已在 Apple Silicon、MacShot 4.4.0 和 Maccy 2.8.0 上实测。 [验证范围](docs/testing.md) · [Homebrew 系统要求](https://docs.brew.sh/Installation)
 
 手动构建可用 Swift 6 或更新版本运行 `make build`，再打开 `.build/ClipimgInfo.app`。
 

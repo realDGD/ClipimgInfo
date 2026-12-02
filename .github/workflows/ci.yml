@@ -31,6 +31,8 @@ jobs:
           persist-credentials: false
       - name: Test
         run: make test
+      - name: Check Homebrew Formula syntax
+        run: ruby -c Formula/clipimginfo.rb
       - name: Build and verify ZIP with Command Line Tools
         env:
           DEVELOPER_DIR: /Library/Developer/CommandLineTools
